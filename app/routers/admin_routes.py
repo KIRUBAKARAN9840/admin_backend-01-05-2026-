@@ -9,6 +9,10 @@ from app.fittbot_admin_api.telecaller_managers.telecaller_managers import router
 from app.fittbot_admin_api.user_conversion import router as admin_user_conversion_router
 from app.fittbot_admin_api.purchases import router as admin_purchases_router
 from app.fittbot_admin_api.telecaller_activity import router as admin_telecaller_activity_router
+from app.fittbot_admin_api.nutritionist_sessions import nutritionist_sessions_router
+from app.fittbot_admin_api.nutritionist_sessions import diet_templates_router
+from app.fittbot_admin_api.nutritionist_sessions import completed_list_router
+from app.fittbot_admin_api.nutritionist_sessions import client_details_router
 
 # ── Admin API (module-level .router access) ─────────────────────────
 from app.fittbot_admin_api.auth import authentication
@@ -68,3 +72,7 @@ router.include_router(admin_cash_flow_router)
 
 router.include_router(unverified_gyms.router)
 router.include_router(verified_gyms.router)
+router.include_router(nutritionist_sessions_router)
+router.include_router(diet_templates_router)
+router.include_router(completed_list_router)
+router.include_router(client_details_router)

@@ -48,8 +48,7 @@ async def get_total_expenses(
         grand_total = float(total_result.scalar() or 0)
 
         return grand_total
-    except Exception as e:
-        print(f"[FINANCIALS] Error fetching expenses: {e}")
+    except Exception:
         return 0.0
 
 
@@ -78,10 +77,7 @@ async def get_active_users_count(
         active_users_count = count_result.scalar() or 0
 
         return int(active_users_count)
-    except Exception as e:
-        print(f"[FINANCIALS] Error fetching active users: {e}")
-        import traceback
-        traceback.print_exc()
+    except Exception:
         return 0
 
 
@@ -94,8 +90,7 @@ async def get_total_users_count(
         count_result = await db.execute(count_query)
         total_users_count = count_result.scalar() or 0
         return int(total_users_count)
-    except Exception as e:
-        print(f"[FINANCIALS] Error fetching total users: {e}")
+    except Exception:
         return 0
 
 
@@ -131,10 +126,7 @@ async def get_paying_users_count(
         paying_users_count = count_result.scalar() or 0
 
         return int(paying_users_count)
-    except Exception as e:
-        print(f"[FINANCIALS] Error fetching paying users: {e}")
-        import traceback
-        traceback.print_exc()
+    except Exception:
         return 0
 
 
@@ -466,7 +458,4 @@ async def get_financials_overview(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=f"Invalid date format: {str(e)}")
     except Exception as e:
-        print(f"[FINANCIALS] Error: {str(e)}")
-        import traceback
-        traceback.print_exc()
         raise HTTPException(status_code=500, detail=str(e))

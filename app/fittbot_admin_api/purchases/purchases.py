@@ -38,6 +38,26 @@ async def get_all_purchases(
         # Parse dates if provided
         start_date_obj = datetime.strptime(start_date, "%Y-%m-%d").date() if start_date else None
         end_date_obj = datetime.strptime(end_date, "%Y-%m-%d").date() if end_date else None
+        today = datetime.now().date()
+
+        today_daily_pass_query = (
+            select(func.coalesce(func.sum(DailyPass.days_total), 0))
+            .select_from(DailyPass)
+            .join(Gym, cast(DailyPass.gym_id, Integer) == Gym.gym_id)
+            .where(DailyPass.gym_id != "1")
+            .where(func.date(DailyPass.created_at) == today)
+        )
+        today_session_query = (
+            select(func.coalesce(func.sum(SessionPurchase.sessions_count), 0))
+            .select_from(SessionPurchase)
+            .join(Gym, SessionPurchase.gym_id == Gym.gym_id)
+            .where(SessionPurchase.status == "paid")
+            .where(SessionPurchase.gym_id != 1)
+            .where(func.date(SessionPurchase.created_at) == today)
+        )
+        today_daily_pass_count = (await db.execute(today_daily_pass_query)).scalar() or 0
+        today_session_count = (await db.execute(today_session_query)).scalar() or 0
+        today_bookings = int(today_daily_pass_count) + int(today_session_count)
 
         # Build DailyPass subquery with type label
         daily_pass_query = (
@@ -296,7 +316,8 @@ async def get_all_purchases(
                         "totalPages": 0,
                         "hasNext": False,
                         "hasPrev": False
-                    }
+                    },
+                    "todayBookings": today_bookings
                 }
             }
 
@@ -664,7 +685,8 @@ async def get_all_purchases(
                     "hasPrev": has_prev
                 },
                 "distinctClients": final_distinct_clients,
-                "distinctGyms": final_distinct_gyms
+                "distinctGyms": final_distinct_gyms,
+                "todayBookings": today_bookings
             }
         }
 
@@ -685,7 +707,7 @@ async def compute_gmv_totals(db: AsyncSession, start_date_obj, end_date_obj):
     Called by both /gmv-summary and /api/admin/unit-economics/data
     so that both always return identical values.
     """
-    EXCLUDED_CONTACTS = ["7373675762", "9486987082", "8667458723", "9840633149", "8667427956"]
+    EXCLUDED_CONTACTS = ["7373675762", "9486987082", "8667458723", "9840633149", "8667427956", "8667488723"]
 
     # Daily Pass
     dp_conditions = [DailyPass.gym_id != "1"]
@@ -869,7 +891,7 @@ async def get_purchase_count_summary(
     Follows logic from compute_gmv_totals regarding valid purchases.
     """
     try:
-        EXCLUDED_CONTACTS = ["7373675762", "9486987082", "8667458723", "9840633149", "8667427956"]
+        EXCLUDED_CONTACTS = ["7373675762", "9486987082", "8667458723", "9840633149", "8667427956", "8667488723"]
 
         # 1. Individual Streams
         # Daily Pass
@@ -1035,7 +1057,7 @@ async def export_purchase_count_summary(
     Columns: S.No, Client Name, Client Mobile, No. of Bookings, Gym name, Booking Dates, Total Amount.
     """
     try:
-        EXCLUDED_CONTACTS = ["7373675762", "9486987082", "8667458723", "9840633149", "8667427956"]
+        EXCLUDED_CONTACTS = ["7373675762", "9486987082", "8667458723", "9840633149", "8667427956", "8667488723"]
 
         # 1. Individual detailed streams
         # Daily Pass
@@ -1294,7 +1316,7 @@ async def get_ai_credits(
         )
 
         # Excluded internal/test contacts (same list as nutrition plans and GMV)
-        EXCLUDED_CONTACTS = ["7373675762", "9486987082", "8667458723", "9840633149", "8667427956"]
+        EXCLUDED_CONTACTS = ["7373675762", "9486987082", "8667458723", "9840633149", "8667427956", "8667488723"]
 
         # Base query
         query = (
@@ -2023,9 +2045,10 @@ async def export_purchases(
             )
             .select_from(DailyPass)
             .outerjoin(Client, cast(DailyPass.client_id, Integer) == Client.client_id)
-            .outerjoin(Gym, cast(DailyPass.gym_id, Integer) == Gym.gym_id)
+            .join(Gym, cast(DailyPass.gym_id, Integer) == Gym.gym_id)  # Inner join - exclude if gym not found
             .outerjoin(GymOwner, Gym.owner_id == GymOwner.owner_id)
             .outerjoin(Payment, DailyPass.payment_id == Payment.provider_payment_id)
+            .where(DailyPass.gym_id != "1")  # Exclude gym_id = 1
         )
 
         # Build SessionPurchase subquery with type label (only paid status)
@@ -2047,9 +2070,10 @@ async def export_purchases(
             )
             .select_from(SessionPurchase)
             .outerjoin(Client, SessionPurchase.client_id == Client.client_id)
-            .outerjoin(Gym, SessionPurchase.gym_id == Gym.gym_id)
+            .join(Gym, SessionPurchase.gym_id == Gym.gym_id)  # Inner join - exclude if gym not found
             .outerjoin(GymOwner, Gym.owner_id == GymOwner.owner_id)
             .where(SessionPurchase.status == "paid")
+            .where(SessionPurchase.gym_id != 1)  # Exclude gym_id = 1
         )
 
         # Apply search filters to both subqueries if search is provided
@@ -2890,7 +2914,7 @@ async def get_nutritionist_plans(
         import math
 
         # Contacts to always exclude (internal/test accounts)
-        EXCLUDED_CONTACTS = ["7373675762", "9486987082", "8667458723", "9840633149", "8667427956"]
+        EXCLUDED_CONTACTS = ["7373675762", "9486987082", "8667458723", "9840633149", "8667427956", "8667488723"]
 
         # Build base query for Payment table — always join Client to apply exclusion
         base_payment_query = (
@@ -3061,7 +3085,7 @@ async def export_nutritionist_plans(
     Returns all nutritionist plan purchases (one-time Google Play purchases) without pagination.
     """
     try:
-        EXCLUDED_CONTACTS = ["7373675762", "9486987082", "8667458723", "9840633149", "8667427956"]
+        EXCLUDED_CONTACTS = ["7373675762", "9486987082", "8667458723", "9840633149", "8667427956", "8667488723"]
         query = (
             select(
                 Payment.id.label("purchase_id"),
@@ -3202,7 +3226,7 @@ async def export_ai_credits(
     try:
         import logging
 
-        EXCLUDED_CONTACTS = ["7373675762", "9486987082", "8667458723", "9840633149", "8667427956"]
+        EXCLUDED_CONTACTS = ["7373675762", "9486987082", "8667458723", "9840633149", "8667427956", "8667488723"]
 
         start_date_obj = datetime.strptime(start_date, "%Y-%m-%d").date() if start_date else None
         end_date_obj = datetime.strptime(end_date, "%Y-%m-%d").date() if end_date else None
@@ -3312,4 +3336,3 @@ async def export_ai_credits(
             status_code=500,
             detail="An error occurred while exporting AI credits"
         )
-

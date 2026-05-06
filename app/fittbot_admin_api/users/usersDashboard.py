@@ -20,7 +20,7 @@ from app.models.fittbot_models import (
     FittbotGymMembership,
     ActiveUser,
 )
-from app.fittbot_api.v1.payments.models.credits import CreditBalance
+from app.models.fittbot_payments_models import CreditBalance
 from app.models.dailypass_models import DailyPass, get_dailypass_session
 from app.models.async_database import get_async_db
 from app.fittbot_api.v1.payments.models.subscriptions import Subscription

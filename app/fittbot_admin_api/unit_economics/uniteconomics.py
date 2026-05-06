@@ -423,6 +423,7 @@ async def get_unit_economics(
     logging.info(f"[UnitEconomics] LTV calculated: {ltv}")
 
     # ========== D7 RETENTION CALCULATION ==========
+    # Same logic as D30 but with weeks instead of months
     # Week N-2 = 2nd previous completed week
     # Week N-1 = Most recent completed week
 

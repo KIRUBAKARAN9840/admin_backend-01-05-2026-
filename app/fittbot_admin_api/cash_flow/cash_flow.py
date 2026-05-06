@@ -78,6 +78,7 @@ async def get_last_month_outflow(
         last_day_of_month = calendar.monthrange(prev_year, prev_month)[1]
         end_date = date(prev_year, prev_month, last_day_of_month)
 
+
         # Use centralized revenue service instead of get_revenue_for_month
         revenue_data = await get_revenue_breakdown(
             db=db,
@@ -149,8 +150,8 @@ async def get_last_month_outflow(
             )
             expenses_result = await db.execute(expenses_stmt)
             total_expenses_rupees = expenses_result.scalar() or 0.0
-        except Exception as e:
-            print(f"[CASH_FLOW] Error fetching Expenses: {e}")
+        except Exception:
+            pass
 
         # Convert expenses to paise for consistency
         total_expenses_paise = int(total_expenses_rupees * 100)
@@ -170,8 +171,8 @@ async def get_last_month_outflow(
                 }
                 for ob in opening_balances
             ]
-        except Exception as e:
-            print(f"[CASH_FLOW] Error fetching Opening Balances: {e}")
+        except Exception:
+            pass
 
         # Calculate total outflow (actual cash leaving the business) - all in paise
         # Outflow = Gym Payout + GST Payable + TDS Payable + Expenses
@@ -242,9 +243,6 @@ async def get_last_month_outflow(
         }
 
     except Exception as e:
-        print(f"[CASH_FLOW] Error: {str(e)}")
-        import traceback
-        traceback.print_exc()
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -308,9 +306,6 @@ async def create_or_update_opening_balance(
         raise
     except Exception as e:
         await db.rollback()
-        print(f"[CASH_FLOW] Error saving opening balance: {str(e)}")
-        import traceback
-        traceback.print_exc()
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -344,9 +339,6 @@ async def delete_opening_balance(
         raise
     except Exception as e:
         await db.rollback()
-        print(f"[CASH_FLOW] Error deleting opening balance: {str(e)}")
-        import traceback
-        traceback.print_exc()
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -588,9 +580,6 @@ async def get_monthly_cash_flow_data(
         }
 
     except Exception as e:
-        print(f"[CASH_FLOW] Error: {str(e)}")
-        import traceback
-        traceback.print_exc()
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -757,7 +746,4 @@ async def export_cash_flow_data(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=f"Invalid date format: {str(e)}")
     except Exception as e:
-        print(f"[CASH_FLOW] Error: {str(e)}")
-        import traceback
-        traceback.print_exc()
         raise HTTPException(status_code=500, detail=str(e))

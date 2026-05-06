@@ -488,5 +488,4 @@ async def get_gym_clients_by_referal_id(
         }
         
     except Exception as e:
-        print(f"Error fetching gym clients: {str(e)}")
         raise HTTPException(status_code=500, detail=f"An error occurred: {str(e)}")

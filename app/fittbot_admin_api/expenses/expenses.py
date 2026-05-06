@@ -283,9 +283,6 @@ async def get_expenses_summary(
     except HTTPException:
         raise
     except Exception as e:
-        print(f"[EXPENSES] Error fetching summary: {str(e)}")
-        import traceback
-        traceback.print_exc()
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -340,9 +337,6 @@ async def create_expense(
         raise
     except Exception as e:
         await db.rollback()
-        print(f"[EXPENSES] Error creating expense: {str(e)}")
-        import traceback
-        traceback.print_exc()
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -457,9 +451,6 @@ async def get_expenses(
     except HTTPException:
         raise
     except Exception as e:
-        print(f"[EXPENSES] Error fetching expenses: {str(e)}")
-        import traceback
-        traceback.print_exc()
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -497,7 +488,6 @@ async def get_expense(
     except HTTPException:
         raise
     except Exception as e:
-        print(f"[EXPENSES] Error fetching expense: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -564,9 +554,6 @@ async def update_expense(
         raise
     except Exception as e:
         await db.rollback()
-        print(f"[EXPENSES] Error updating expense: {str(e)}")
-        import traceback
-        traceback.print_exc()
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -600,5 +587,4 @@ async def delete_expense(
         raise
     except Exception as e:
         await db.rollback()
-        print(f"[EXPENSES] Error deleting expense: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))

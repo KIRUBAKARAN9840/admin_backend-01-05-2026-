@@ -67,10 +67,7 @@ async def get_monthly_active_users(db: AsyncSession, today: datetime.date) -> in
         result = await db.execute(stmt)
         count = result.scalar()
         return int(count) if count is not None else 0
-    except Exception as e:
-        print(f"[MONTHLY_ACTIVE_USERS] Error fetching monthly active users: {e}")
-        import traceback
-        traceback.print_exc()
+    except Exception:
         return 0
 
 async def get_total_paying_users(db: AsyncSession) -> int:
@@ -80,7 +77,7 @@ async def get_total_paying_users(db: AsyncSession) -> int:
     excluding test gym data (gym_id = 1) and internal test accounts.
     """
     try:
-        EXCLUDED_CONTACTS = ["7373675762", "9486987082", "8667458723", "9840633149", "8667427956"]
+        EXCLUDED_CONTACTS = ["7373675762", "9486987082", "8667458723", "9840633149", "8667427956", "8667488723"]
         
         # Count distinct customer_id from successful payments, excluding test gym 1
         stmt = (
@@ -102,10 +99,7 @@ async def get_total_paying_users(db: AsyncSession) -> int:
         result = await db.execute(stmt)
         count = result.scalar()
         return int(count) if count is not None else 0
-    except Exception as e:
-        print(f"[TOTAL_PAYING_USERS] Error fetching total paying users: {e}")
-        import traceback
-        traceback.print_exc()
+    except Exception:
         return 0
 
 async def get_fittbot_metrics(db: AsyncSession, filter_type='month'):
@@ -507,7 +501,7 @@ async def get_plans_metrics(db: AsyncSession):
     where payment_metadata['flow'] = 'nutrition_purchase_googleplay' or 'nutrition_package_razorpay'
     """
     # EXCLUDED_CONTACTS for test/internal accounts
-    EXCLUDED_CONTACTS = ["7373675762", "9486987082", "8667458723", "9840633149", "8667427956"]
+    EXCLUDED_CONTACTS = ["7373675762", "9486987082", "8667458723", "9840633149", "8667427956", "8667488723"]
 
     # Nutritionist Plans - count payments where flow = 'nutrition_purchase_googleplay' or 'nutrition_package_razorpay'
     # Exclude internal/test contacts to match the inner page logic
@@ -1010,9 +1004,6 @@ async def get_revenue_analytics(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=f"Invalid date format: {str(e)}")
     except Exception as e:
-        print(f"[DASHBOARD] Error in revenue-analytics: {str(e)}")
-        import traceback
-        traceback.print_exc()
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -1399,9 +1390,6 @@ async def get_support_tickets_list(
             }
         }
     except Exception as e:
-        print(f"Error fetching support tickets: {e}")
-        import traceback
-        traceback.print_exc()
         raise HTTPException(status_code=500, detail=f"Error fetching support tickets: {str(e)}")
 
 @router.get("/support-tickets-export")
@@ -1552,9 +1540,6 @@ async def export_support_tickets(
         )
 
     except Exception as e:
-        print(f"Error exporting support tickets: {e}")
-        import traceback
-        traceback.print_exc()
         raise HTTPException(status_code=500, detail=f"Error exporting support tickets: {str(e)}")
     
 
@@ -1685,9 +1670,6 @@ async def get_client_ticket_detail(
     except HTTPException:
         raise
     except Exception as e:
-        import traceback
-        traceback.print_exc(file=sys.stderr)
-        print(f"[CLIENT-TICKET-DETAIL-ERROR] {str(e)}", file=sys.stderr)
         raise HTTPException(status_code=500, detail=f"Error fetching ticket details: {str(e)}")
 
 class MarkResolvedRequest(BaseModel):
@@ -1813,9 +1795,6 @@ async def ticket_followup(
         raise
     except Exception as e:
         await db.rollback()
-        import traceback
-        traceback.print_exc(file=sys.stderr)
-        print(f"[TICKET-FOLLOWUP-ERROR] {str(e)}", file=sys.stderr)
         raise HTTPException(status_code=500, detail=f"Error updating ticket: {str(e)}")
 
 
@@ -2226,7 +2205,7 @@ async def get_purchase_analytics(
         # 3. NUTRITIONIST PLAN (FITTBOT SUBSCRIPTION) PURCHASES
         # GMV fix: added excluded contacts filter to match gmv-summary logic
         # NOTE: Skip when gym filter is applied (not gym-specific purchases)
-        EXCLUDED_CONTACTS = ["7373675762", "9486987082", "8667458723", "9840633149", "8667427956"]
+        EXCLUDED_CONTACTS = ["7373675762", "9486987082", "8667458723", "9840633149", "8667427956", "8667488723"]
         if (not source or source == "fittbot_subscription") and not gym_id:
             try:
                 nutritionist_stmt = (
@@ -2606,7 +2585,7 @@ async def get_purchase_analytics(
         # Sums revenue from all 5 sources grouped by Gym.city
         revenue_by_city = []
         try:
-            EXCLUDED_CONTACTS_SET = ["7373675762", "9486987082", "8667458723", "9840633149", "8667427956"]
+            EXCLUDED_CONTACTS_SET = ["7373675762", "9486987082", "8667458723", "9840633149", "8667427956", "8667488723"]
             city_revenue_map = {}  # city -> total_revenue (rupees)
 
             # ── 1. Daily Pass ────────────────────────────────────────────────────
@@ -2964,7 +2943,7 @@ async def get_booking_averages(
             # Filter: payment_metadata['flow'] == 'nutrition_purchase_googleplay' or 'nutrition_package_razorpay'
             # Exclude internal/test contacts: 7373675762, 9486987082, 8667458723
             try:
-                EXCLUDED_CONTACTS_NUTRI = ["7373675762", "9486987082", "8667458723", "9840633149", "8667427956"]
+                EXCLUDED_CONTACTS_NUTRI = ["7373675762", "9486987082", "8667458723", "9840633149", "8667427956", "8667488723"]
                 subscription_start = datetime.combine(start_date, datetime.min.time())
                 subscription_end = datetime.combine(end_date, datetime.min.time()).replace(hour=23, minute=59, second=59)
 
@@ -2994,7 +2973,7 @@ async def get_booking_averages(
             # Filter: payment_metadata['flow'] == 'food_scanner_credits' or 'food_scanner_credits_razorpay'
             # Exclude internal/test contacts: 7373675762, 9486987082, 8667458723
             try:
-                EXCLUDED_CONTACTS = ["7373675762", "9486987082", "8667458723", "9840633149", "8667427956"]
+                EXCLUDED_CONTACTS = ["7373675762", "9486987082", "8667458723", "9840633149", "8667427956", "8667488723"]
                 ai_start = datetime.combine(start_date, datetime.min.time())
                 ai_end = datetime.combine(end_date, datetime.min.time()).replace(hour=23, minute=59, second=59)
 
